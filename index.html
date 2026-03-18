@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Mệnh Đề Quan Hệ - Thi Vào Lớp 10</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #50E3C2;
+            --danger: #E74C3C;
+            --text: #333;
+            --bg: #F4F7F6;
+            --white: #FFF;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background: var(--white); width: 100%; max-width: 800px; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: var(--primary); text-align: center; }
+        button { background: var(--primary); color: var(--white); border: none; padding: 10px 20px; font-size: 16px; border-radius: 8px; cursor: pointer; transition: 0.3s; margin: 5px; }
+        button:hover { background: #357ABD; }
+        input[type="text"] { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 20px; }
+        
+        .screen { display: none; }
+        .screen.active { display: block; }
+        
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .menu-btn { padding: 20px; font-size: 16px; font-weight: bold; background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+        .menu-btn:hover { background: var(--primary); color: #fff; }
+        
+        .question-box { font-size: 18px; margin-bottom: 20px; font-weight: 500; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .option-btn { background: #f0f0f0; color: var(--text); padding: 15px; border: 2px solid transparent; border-radius: 8px; font-size: 16px; cursor: pointer; text-align: left; }
+        .option-btn:hover { background: #e0e0e0; }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; pointer-events: none; }
+        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; pointer-events: none; }
+        
+        .mistake-item, .score-item { background: #fdfdfd; border-left: 5px solid var(--danger); padding: 15px; margin-bottom: 15px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .score-item { border-left-color: var(--secondary); display: flex; justify-content: space-between; font-weight: bold; }
+        .mistake-q { font-weight: bold; margin-bottom: 5px; }
+        .mistake-wrong { color: var(--danger); text-decoration: line-through; }
+        .mistake-right { color: #28a745; font-weight: bold; }
+        .mistake-exp { font-size: 14px; color: #666; margin-top: 5px; font-style: italic; }
+        
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #eee; }
+        .nav-buttons button { background: #888; }
+        .nav-buttons button:hover { background: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen" class="screen active">
+        <h1>Ôn Tập Mệnh Đề Quan Hệ</h1>
+        <p style="text-align: center;">Hệ thống 80 câu hỏi trọng tâm thi vào lớp 10</p>
+        <div style="max-width: 400px; margin: 40px auto; text-align: center;">
+            <input type="text" id="student-name" placeholder="Nhập tên của em..." required>
+            <button onclick="login()">Bắt Đầu Học</button>
+        </div>
+    </div>
+
+    <div id="menu-screen" class="screen">
+        <div class="header-bar">
+            <div>Xin chào, <b id="display-name" style="color: var(--primary);"></b></div>
+            <div class="nav-buttons">
+                <button onclick="showScreen('leaderboard-screen'); loadLeaderboard();">Bảng Thành Tích</button>
+                <button onclick="showScreen('mistakes-screen'); loadMistakes();" style="background: var(--danger);">Xem Lỗi Sai</button>
+                <button onclick="logout()">Thoát</button>
+            </div>
+        </div>
+        <h2>Chọn Hoạt Động Ôn Tập</h2>
+        <div class="menu-grid">
+            <button class="menu-btn" onclick="startActivity(1)">HĐ 1: Xác định MĐQH cơ bản (30 câu)</button>
+            <button class="menu-btn" onclick="startActivity(2)">HĐ 2: Phân biệt cặp dễ nhầm (20 câu)</button>
+            <button class="menu-btn" onclick="startActivity(3)">HĐ 3: Cụm giới từ thay thế (10 câu)</button>
+            <button class="menu-btn" onclick="startActivity(4)">HĐ 4: Trắc nghiệm tổng hợp (20 câu)</button>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="header-bar">
+            <h3 id="quiz-title">Hoạt động</h3>
+            <div class="nav-buttons">
+                <button onclick="showScreen('menu-screen')">Quay lại Menu</button>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+            <span id="question-counter">Câu: 1/10</span>
+            <span id="score-counter">Điểm: 0</span>
+        </div>
+        <div id="question-container">
+            <div class="question-box" id="question-text">Câu hỏi sẽ hiện ở đây</div>
+            <div class="options-grid" id="options-container"></div>
+        </div>
+        <div style="text-align: right; margin-top: 20px;">
+            <button id="next-btn" style="display: none;" onclick="nextQuestion()">Câu Tiếp Theo ➔</button>
+            <button id="finish-btn" style="display: none; background: var(--secondary); color: #333;" onclick="finishActivity()">Hoàn Thành</button>
+        </div>
+    </div>
+
+    <div id="mistakes-screen" class="screen">
+        <div class="header-bar">
+            <h2>Sổ Tay Lỗi Sai Của Em</h2>
+            <button onclick="showScreen('menu-screen')">Quay lại Menu</button>
+        </div>
+        <div id="mistakes-container"></div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button onclick="clearMistakes()" style="background: var(--danger);">Xóa Lịch Sử Lỗi Sai</button>
+        </div>
+    </div>
+
+    <div id="leaderboard-screen" class="screen">
+        <div class="header-bar">
+            <h2>Bảng Thành Tích</h2>
+            <button onclick="showScreen('menu-screen')">Quay lại Menu</button>
+        </div>
+        <div id="leaderboard-container"></div>
+    </div>
+
+</div>
+
+<script>
+    const quizData = {
+        // Hoạt động 1: 30 câu
+        1: [
+            { q: "1. The boy _______ is playing the piano is my brother.", options: ["who", "whom", "which", "where"], ans: "who", exp: "'The boy' là người, làm chủ ngữ cho động từ 'is playing' -> dùng WHO." },
+            { q: "2. The book _______ I bought yesterday is very interesting.", options: ["who", "whom", "which", "where"], ans: "which", exp: "'The book' là vật -> dùng WHICH." },
+            { q: "3. Do you know the reason _______ she cried?", options: ["when", "where", "why", "which"], ans: "why", exp: "Danh từ 'the reason' -> dùng trạng từ quan hệ WHY." },
+            { q: "4. The woman _______ purse was stolen called the police.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Chỉ sự sở hữu giữa 'The woman' và 'purse' (cái ví của người phụ nữ) -> dùng WHOSE." },
+            { q: "5. I will never forget the day _______ we first met.", options: ["when", "where", "which", "whom"], ans: "when", exp: "'the day' là thời gian -> dùng WHEN." },
+            { q: "6. The dog _______ is barking loudly belongs to my neighbor.", options: ["who", "which", "whom", "where"], ans: "which", exp: "'The dog' là con vật -> dùng WHICH." },
+            { q: "7. This is the city _______ I was born.", options: ["which", "who", "where", "when"], ans: "where", exp: "'the city' là nơi chốn diễn ra hành động 'was born' -> dùng WHERE." },
+            { q: "8. The man _______ I saw at the park is a famous actor.", options: ["who", "whom", "which", "where"], ans: "whom", exp: "'The man' là người, làm tân ngữ của 'I saw' -> dùng WHOM (chuẩn ngữ pháp)." },
+            { q: "9. The car _______ is parked outside is mine.", options: ["who", "which", "whom", "whose"], ans: "which", exp: "'The car' là vật, làm chủ ngữ cho 'is parked' -> dùng WHICH." },
+            { q: "10. The girl _______ is crying lost her doll.", options: ["who", "which", "whom", "where"], ans: "who", exp: "'The girl' là người, làm chủ ngữ -> dùng WHO." },
+            { q: "11. The restaurant _______ we had dinner last night was excellent.", options: ["which", "where", "when", "who"], ans: "where", exp: "'The restaurant' là nơi diễn ra hành động ăn tối -> dùng WHERE." },
+            { q: "12. 2020 was the year _______ the pandemic started.", options: ["where", "which", "when", "why"], ans: "when", exp: "'the year' là thời gian -> dùng WHEN." },
+            { q: "13. The teacher _______ teaches us Math is very strict.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Người, làm chủ ngữ cho 'teaches' -> dùng WHO." },
+            { q: "14. The bag _______ is on the table is heavy.", options: ["who", "whom", "which", "where"], ans: "which", exp: "Vật, làm chủ ngữ -> dùng WHICH." },
+            { q: "15. Please tell me the reason _______ you are late.", options: ["where", "when", "why", "which"], ans: "why", exp: "Đi với 'the reason' -> dùng WHY." },
+            { q: "16. The student _______ notebook is lost is very sad.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Sở hữu: quyển vở CỦA học sinh -> dùng WHOSE." },
+            { q: "17. The park _______ we often play football is very large.", options: ["which", "where", "when", "who"], ans: "where", exp: "Nơi chốn diễn ra hành động chơi bóng -> dùng WHERE." },
+            { q: "18. I don't know the time _______ the train arrives.", options: ["where", "when", "why", "which"], ans: "when", exp: "Thời gian -> dùng WHEN." },
+            { q: "19. The author _______ wrote this book is Vietnamese.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Người, làm chủ ngữ của 'wrote' -> dùng WHO." },
+            { q: "20. The movie _______ we watched last night was boring.", options: ["who", "whom", "which", "where"], ans: "which", exp: "Vật, làm tân ngữ của 'we watched' -> dùng WHICH." },
+            { q: "21. The singer _______ voice is beautiful won the competition.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Giọng hát CỦA ca sĩ -> dùng WHOSE." },
+            { q: "22. The town _______ she lives is very peaceful.", options: ["which", "where", "when", "who"], ans: "where", exp: "Nơi diễn ra hành động 'lives' -> dùng WHERE." },
+            { q: "23. December is the month _______ it often snows here.", options: ["where", "when", "which", "why"], ans: "when", exp: "Tháng (thời gian) -> dùng WHEN." },
+            { q: "24. The laptop _______ is broken needs repairing.", options: ["who", "whom", "which", "whose"], ans: "which", exp: "Vật, làm chủ ngữ -> dùng WHICH." },
+            { q: "25. The boy _______ I helped yesterday thanked me.", options: ["who", "whom", "which", "whose"], ans: "whom", exp: "Người, làm tân ngữ của 'I helped' -> dùng WHOM." },
+            { q: "26. I understand the reason _______ they failed the exam.", options: ["where", "when", "why", "which"], ans: "why", exp: "Đi với 'the reason' -> dùng WHY." },
+            { q: "27. The bird _______ is singing in the tree is a canary.", options: ["who", "whom", "which", "where"], ans: "which", exp: "Con vật, làm chủ ngữ -> dùng WHICH." },
+            { q: "28. The actor _______ starred in the film won an Oscar.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Người, làm chủ ngữ -> dùng WHO." },
+            { q: "29. The house _______ roof is damaged will be repaired.", options: ["who", "which", "whose", "where"], ans: "whose", exp: "Mái nhà CỦA ngôi nhà -> dùng WHOSE." },
+            { q: "30. The street _______ we live is very noisy.", options: ["which", "where", "when", "who"], ans: "where", exp: "Nơi diễn ra hành động 'live' -> dùng WHERE." }
+        ],
+        // Hoạt động 2: 20 câu (who-whom, where-which, whose-who/which)
+        2: [
+            { q: "1. The man _______ I talked to yesterday is a doctor.", options: ["who", "whom", "which", "whose"], ans: "whom", exp: "Sau chỗ trống là mệnh đề (I talked), đại từ cần điền làm tân ngữ -> WHOM." },
+            { q: "2. The man _______ is talking to my mother is a doctor.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Sau chỗ trống là động từ (is talking), cần chủ ngữ -> WHO." },
+            { q: "3. This is the house _______ we have lived for 10 years.", options: ["where", "which", "who", "whom"], ans: "where", exp: "Thay thế cho cụm 'in this house' (nơi diễn ra hành động sống) -> WHERE." },
+            { q: "4. This is the house _______ my father built in 1990.", options: ["where", "which", "who", "whom"], ans: "which", exp: "'house' làm tân ngữ cho động từ 'built' (xây CÁI NHÀ), không phải nơi chốn -> WHICH." },
+            { q: "5. The dog _______ leg was broken has been treated.", options: ["who", "which", "whose", "whom"], ans: "whose", exp: "Con chó CÓ cái chân bị gãy (Sở hữu của vật) -> vẫn dùng WHOSE." },
+            { q: "6. The dog _______ bit me yesterday has been caught.", options: ["who", "which", "whose", "whom"], ans: "which", exp: "Con chó thực hiện hành động 'bit' -> WHICH." },
+            { q: "7. The village _______ I visited last year is beautiful.", options: ["where", "which", "who", "whom"], ans: "which", exp: "Thăm CÁI GÌ (visited the village) -> tân ngữ -> WHICH." },
+            { q: "8. The village _______ I grew up is beautiful.", options: ["where", "which", "who", "whom"], ans: "where", exp: "Lớn lên Ở ĐÂU (grew up IN the village) -> nơi chốn -> WHERE." },
+            { q: "9. The woman _______ I met at the party is her aunt.", options: ["who", "whom", "which", "whose"], ans: "whom", exp: "Gặp AI (met the woman) -> tân ngữ -> WHOM." },
+            { q: "10. The woman _______ gave me the ticket is her aunt.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Người thực hiện hành động 'gave' -> chủ ngữ -> WHO." },
+            { q: "11. The car _______ color is red belongs to him.", options: ["which", "where", "whose", "who"], ans: "whose", exp: "Màu CỦA chiếc xe -> Sở hữu -> WHOSE." },
+            { q: "12. The car _______ is red belongs to him.", options: ["which", "where", "whose", "who"], ans: "which", exp: "Chiếc xe màu đỏ (làm chủ ngữ cho 'is red') -> WHICH." },
+            { q: "13. The girl _______ mother is a teacher is very polite.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Mẹ CỦA cô gái -> Sở hữu -> WHOSE." },
+            { q: "14. The girl _______ is a teacher is very polite.", options: ["who", "whom", "whose", "which"], ans: "who", exp: "Cô gái là giáo viên (chủ ngữ) -> WHO." },
+            { q: "15. The shop _______ sells shoes is closed today.", options: ["where", "which", "who", "whose"], ans: "which", exp: "Cửa hàng bán giày (chủ ngữ cho 'sells') -> WHICH." },
+            { q: "16. The shop _______ I bought these shoes is closed today.", options: ["where", "which", "who", "whose"], ans: "where", exp: "Mua giày Ở CỬA HÀNG ĐÓ -> nơi chốn -> WHERE." },
+            { q: "17. The manager _______ I spoke to was very helpful.", options: ["who", "whom", "which", "whose"], ans: "whom", exp: "Nói chuyện VỚI AI (tân ngữ) -> WHOM." },
+            { q: "18. The manager _______ gave me a job was very helpful.", options: ["who", "whom", "which", "whose"], ans: "who", exp: "Người đã cho công việc (chủ ngữ) -> WHO." },
+            { q: "19. The company _______ products are good is expanding.", options: ["which", "where", "whose", "who"], ans: "whose", exp: "Sản phẩm CỦA công ty -> Sở hữu -> WHOSE." },
+            { q: "20. The company _______ makes phones is expanding.", options: ["which", "where", "whose", "who"], ans: "which", exp: "Công ty sản xuất điện thoại (chủ ngữ) -> WHICH." }
+        ],
+        // Hoạt động 3: 10 câu (giới từ + which, of which)
+        3: [
+            { q: "1. The hotel _______ we stayed was very clean. (= where)", options: ["in which", "on which", "at which", "of which"], ans: "at which", exp: "Stay AT a hotel -> at which = where. (in which cũng chấp nhận nhưng at which chính xác hơn với hotel cụ thể)." },
+            { q: "2. I remember the day _______ I started school. (= when)", options: ["in which", "on which", "at which", "of which"], ans: "on which", exp: "Dùng giới từ 'ON' với Ngày (the day) -> on which = when." },
+            { q: "3. That is the room, the window _______ is broken. (= whose window)", options: ["in which", "on which", "at which", "of which"], ans: "of which", exp: "Sở hữu của vật (the window OF the room) -> the window of which = whose window." },
+            { q: "4. The year _______ World War II ended was 1945. (= when)", options: ["in which", "on which", "at which", "of which"], ans: "in which", exp: "Dùng giới từ 'IN' với Năm (the year) -> in which = when." },
+            { q: "5. The table _______ I put my books is made of wood. (= where)", options: ["in which", "on which", "at which", "of which"], ans: "on which", exp: "Put books ON the table -> on which = where." },
+            { q: "6. The city _______ she lives is very crowded. (= where)", options: ["in which", "on which", "at which", "of which"], ans: "in which", exp: "Live IN a city -> in which = where." },
+            { q: "7. 8 PM is the time _______ we will meet. (= when)", options: ["in which", "on which", "at which", "of which"], ans: "at which", exp: "Dùng giới từ 'AT' với giờ cụ thể -> at which = when." },
+            { q: "8. The car, the door _______ is scratched, is mine. (= whose door)", options: ["in which", "on which", "at which", "of which"], ans: "of which", exp: "Cái cửa CỦA chiếc xe (the door of the car) -> of which." },
+            { q: "9. May 1st is the date _______ they got married. (= when)", options: ["in which", "on which", "at which", "of which"], ans: "on which", exp: "Dùng 'ON' với ngày tháng (the date) -> on which." },
+            { q: "10. The box _______ I keep my old photos is in the attic. (= where)", options: ["in which", "on which", "at which", "of which"], ans: "in which", exp: "Keep photos IN the box -> in which." }
+        ],
+        // Hoạt động 4: 20 câu MCQ Tổng hợp
+        4: [
+            { q: "1. Mr. Smith, _______ I spoke on the phone last night, is very interested in our plan.", options: ["who", "whom", "to whom", "that"], ans: "to whom", exp: "Cụm động từ 'speak TO someone', đưa giới từ TO lên trước đại từ quan hệ -> to whom." },
+            { q: "2. She is the only person _______ understands me.", options: ["who", "whom", "which", "that"], ans: "that", exp: "Sau các từ 'the only', so sánh nhất, hoặc đại từ bất định, bắt buộc ưu tiên dùng THAT." },
+            { q: "3. Vietnam, _______ is situated in Southeast Asia, has a long history.", options: ["which", "where", "that", "who"], ans: "which", exp: "Có dấu phẩy (MĐQH không xác định) nên không dùng 'that'. Vietnam làm chủ ngữ -> dùng WHICH." },
+            { q: "4. The children, _______ are playing in the yard, are my cousins.", options: ["who", "whom", "which", "that"], ans: "who", exp: "Có dấu phẩy không dùng THAT. Chỉ người làm chủ ngữ -> WHO." },
+            { q: "5. The students _______ test scores were low have to retake the exam.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Điểm bài kiểm tra CỦA các học sinh (Sở hữu) -> dùng WHOSE." },
+            { q: "6. Is there anything _______ I can do to help?", options: ["who", "whom", "which", "that"], ans: "that", exp: "Sau đại từ bất định (anything, something, everything...), phải dùng THAT." },
+            { q: "7. He didn't pass the exam, _______ disappointed his parents.", options: ["who", "which", "that", "where"], ans: "which", exp: "WHICH ở đây thay thế cho toàn bộ mệnh đề phía trước (Việc anh ấy trượt kì thi)." },
+            { q: "8. The people with _______ I work are very friendly.", options: ["who", "whom", "which", "that"], ans: "whom", exp: "Giới từ 'with' không đứng trước 'who' hay 'that', chỉ đứng trước 'whom' (chỉ người) hoặc 'which' (chỉ vật)." },
+            { q: "9. This is the best book _______ I have ever read.", options: ["who", "whom", "which", "that"], ans: "that", exp: "Sau cấu trúc so sánh nhất (the best), bắt buộc dùng THAT." },
+            { q: "10. My father, _______ is 60 years old, still runs every morning.", options: ["who", "whom", "which", "that"], ans: "who", exp: "Mệnh đề không xác định (có dấu phẩy), chỉ người làm chủ ngữ -> WHO." },
+            { q: "11. The dress _______ she is wearing is beautiful.", options: ["who", "whom", "which", "where"], ans: "which", exp: "Vật (the dress) làm tân ngữ -> WHICH (hoặc THAT, nhưng không có trong đáp án)." },
+            { q: "12. Can you tell me the reason _______ you are so sad?", options: ["when", "where", "why", "which"], ans: "why", exp: "Đi sau 'the reason' -> WHY." },
+            { q: "13. The house _______ roof is red belongs to Mr. John.", options: ["who", "whom", "whose", "which"], ans: "whose", exp: "Mái nhà CỦA ngôi nhà (sở hữu) -> WHOSE." },
+            { q: "14. Hanoi, _______ is the capital of Vietnam, is very historic.", options: ["which", "where", "that", "who"], ans: "which", exp: "Chủ ngữ chỉ vật/địa danh, có dấu phẩy -> WHICH." },
+            { q: "15. The man to _______ you were talking is the principal.", options: ["who", "whom", "which", "that"], ans: "whom", exp: "Giới từ 'to' đứng trước đại từ chỉ người -> WHOM." },
+            { q: "16. She gave me a watch, _______ was very generous of her.", options: ["who", "whom", "which", "that"], ans: "which", exp: "WHICH thay thế cho cả vế câu trước (Việc cô ấy tặng đồng hồ)." },
+            { q: "17. All _______ glitters is not gold.", options: ["who", "whom", "which", "that"], ans: "that", exp: "Thành ngữ quen thuộc, đi sau 'All' (tất cả những gì) -> dùng THAT." },
+            { q: "18. The restaurant _______ we had dinner last night was excellent.", options: ["which", "where", "when", "who"], ans: "where", exp: "Nơi chốn diễn ra hành động -> WHERE." },
+            { q: "19. The dictionary _______ I bought yesterday is very thick.", options: ["who", "whom", "which", "where"], ans: "which", exp: "Vật (cuốn từ điển) -> WHICH." },
+            { q: "20. Mary, _______ I met at the party, is a nurse.", options: ["who", "whom", "which", "that"], ans: "whom", exp: "Gặp AI (tân ngữ chỉ người), có dấu phẩy -> WHOM." }
+        ]
+    };
+
+    let currentUser = "";
+    let currentActivity = 1;
+    let questions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    let userMistakes = JSON.parse(localStorage.getItem('tesol_mistakes')) || {};
+    let leaderboard = JSON.parse(localStorage.getItem('tesol_leaderboard')) || [];
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function login() {
+        const nameInput = document.getElementById('student-name').value.trim();
+        if (nameInput === "") {
+            alert("Em hãy nhập tên trước khi bắt đầu nhé!");
+            return;
+        }
+        currentUser = nameInput;
+        document.getElementById('display-name').innerText = currentUser;
+        
+        if (!userMistakes[currentUser]) userMistakes[currentUser] = [];
+        showScreen('menu-screen');
+    }
+
+    function logout() {
+        currentUser = "";
+        document.getElementById('student-name').value = "";
+        showScreen('login-screen');
+    }
+
+    function startActivity(activityId) {
+        currentActivity = activityId;
+        questions = [...quizData[activityId]];
+        
+        // Không xáo trộn mảng tổng nữa để học sinh đi theo thứ tự từ dễ đến khó (hoặc GV có thể bật lại nếu muốn)
+        // questions.sort(() => Math.random() - 0.5); 
+        
+        currentQIndex = 0;
+        score = 0;
+        
+        const titles = {
+            1: "Hoạt động 1: Xác định MĐQH cơ bản",
+            2: "Hoạt động 2: Phân biệt cặp dễ nhầm",
+            3: "Hoạt động 3: Cụm giới từ thay thế",
+            4: "Hoạt động 4: Trắc nghiệm tổng hợp"
+        };
+        document.getElementById('quiz-title').innerText = titles[activityId];
+        
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        isAnswered = false;
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('finish-btn').style.display = 'none';
+        
+        const qData = questions[currentQIndex];
+        document.getElementById('question-counter').innerText = `Câu: ${currentQIndex + 1}/${questions.length}`;
+        document.getElementById('score-counter').innerText = `Điểm: ${score}`;
+        document.getElementById('question-text').innerText = qData.q;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = "";
+        
+        // Vẫn xáo trộn các đáp án (A,B,C,D)
+        const options = [...qData.options].sort(() => Math.random() - 0.5);
+        
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt, qData);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected, qData) {
+        if (isAnswered) return;
+        isAnswered = true;
+        
+        const isCorrect = (selected === qData.ans);
+        
+        if (isCorrect) {
+            btn.classList.add('correct');
+            score++;
+            document.getElementById('score-counter').innerText = `Điểm: ${score}`;
+        } else {
+            btn.classList.add('wrong');
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                if (b.innerText === qData.ans) b.classList.add('correct');
+            });
+            saveMistake(qData.q, selected, qData.ans, qData.exp);
+        }
+        
+        if (currentQIndex < questions.length - 1) {
+            document.getElementById('next-btn').style.display = 'inline-block';
+        } else {
+            document.getElementById('finish-btn').style.display = 'inline-block';
+        }
+    }
+
+    function nextQuestion() {
+        currentQIndex++;
+        loadQuestion();
+    }
+
+    function finishActivity() {
+        const actNames = ["Hoạt động 1", "Hoạt động 2", "Hoạt động 3", "Hoạt động 4"];
+        const record = {
+            name: currentUser,
+            activity: actNames[currentActivity - 1],
+            score: `${score}/${questions.length}`,
+            date: new Date().toLocaleDateString('vi-VN')
+        };
+        leaderboard.push(record);
+        localStorage.setItem('tesol_leaderboard', JSON.stringify(leaderboard));
+        
+        alert(`Chúc mừng em đã hoàn thành! Điểm của em: ${score}/${questions.length}`);
+        showScreen('menu-screen');
+    }
+
+    function saveMistake(question, wrongAns, rightAns, explanation) {
+        userMistakes[currentUser].push({
+            q: question,
+            wrong: wrongAns,
+            right: rightAns,
+            exp: explanation
+        });
+        localStorage.setItem('tesol_mistakes', JSON.stringify(userMistakes));
+    }
+
+    function loadMistakes() {
+        const container = document.getElementById('mistakes-container');
+        container.innerHTML = "";
+        const mistakes = userMistakes[currentUser] || [];
+        
+        if (mistakes.length === 0) {
+            container.innerHTML = "<p style='text-align:center;'>Tuyệt vời! Em chưa có lỗi sai nào.</p>";
+            return;
+        }
+        
+        mistakes.forEach((m, index) => {
+            container.innerHTML += `
+                <div class="mistake-item">
+                    <div class="mistake-q">Lỗi ${index + 1}: ${m.q}</div>
+                    <div>Em đã chọn: <span class="mistake-wrong">${m.wrong}</span></div>
+                    <div>Đáp án đúng: <span class="mistake-right">${m.right}</span></div>
+                    <div class="mistake-exp">💡 <b>Giải thích:</b> ${m.exp}</div>
+                </div>
+            `;
+        });
+    }
+
+    function clearMistakes() {
+        if(confirm("Em có chắc chắn muốn xóa lịch sử lỗi sai không?")) {
+            userMistakes[currentUser] = [];
+            localStorage.setItem('tesol_mistakes', JSON.stringify(userMistakes));
+            loadMistakes();
+        }
+    }
+
+    function loadLeaderboard() {
+        const container = document.getElementById('leaderboard-container');
+        container.innerHTML = "";
+        
+        if (leaderboard.length === 0) {
+            container.innerHTML = "<p style='text-align:center;'>Chưa có dữ liệu thành tích.</p>";
+            return;
+        }
+        
+        const reversedLeaderboard = [...leaderboard].reverse();
+        
+        reversedLeaderboard.forEach(item => {
+            container.innerHTML += `
+                <div class="score-item">
+                    <span>👤 ${item.name} <br><small style="font-weight:normal; color:#666;">${item.activity}</small></span>
+                    <span style="color: var(--primary); font-size: 18px;">${item.score}</span>
+                </div>
+            `;
+        });
+    }
+</script>
+
+</body>
+</html>
